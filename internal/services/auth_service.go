@@ -15,11 +15,19 @@ import (
 	"golang.org/x/crypto/bcrypt"
 )
 
+
+// sentinel error pattern:
+	/*
+		defines two package-level error values
+		It creates a single, shared error value. 
+		Callers can then check for it with errors.Is
+	*/
 var (
 	ErrInvalidCredentials = errors.New("invalid email or password")
-	ErrUserExists        = errors.New("user already exists")
+	ErrUserExists = errors.New("user already exists")
 )
 
+// Contract — callers depend on this, not the concrete type
 type AuthService interface {
 	Register(ctx context.Context, email, password, name string) (*models.User, error)
 
@@ -28,12 +36,14 @@ type AuthService interface {
 	ValidateToken(ctx context.Context, token string) (uuid.UUID, error)
 }
 
+// Implementation holding a UserRepository and *config.Config
 type authService struct {
 	userRepo repositories.UserRepository
 	
 	cfg *config.Config 
 }
 
+// Constructor (factory) — returns the interface, enabling test mocks
 func NewAuthService(repo repositories.UserRepository, cfg *config.Config) AuthService {
 	return &authService{userRepo: repo, cfg: cfg}
 }
@@ -41,9 +51,12 @@ func NewAuthService(repo repositories.UserRepository, cfg *config.Config) AuthSe
 func (s *authService) Register(ctx context.Context, email, password, name string) (*models.User, error) {
 	// Check if exists
 	_, err := s.userRepo.GetByEmail(ctx, email)
+
+	// If duplicate
 	if err == nil {
 		return nil, ErrUserExists
 	}
+	// If DB error - propagated
 	if !errors.Is(err, repositories.ErrUserNotFound) {
 		return nil, err
 	}
@@ -55,6 +68,7 @@ func (s *authService) Register(ctx context.Context, email, password, name string
 
 	user := &models.User{Email: email, Password: string(hashed), Name: name}
 
+	// Persist
 	if err := s.userRepo.Create(ctx, user); err != nil {
 		return nil, err
 	}
@@ -78,9 +92,15 @@ func (s *authService) Login(ctx context.Context, email, password string) (string
 func (s *authService) ValidateToken(ctx context.Context, token string) (uuid.UUID, error) {
 	claims := &jwt.RegisteredClaims{}
 
-	_, err := jwt.ParseWithClaims(token, claims, func(t *jwt.Token) (interface{}, error) {
-		return []byte(s.cfg.JWTSecret), nil
-	})
+	_, err := jwt.ParseWithClaims(token, claims,
+		func(t *jwt.Token) (interface{}, error) {
+			return []byte(s.cfg.JWTSecret), nil
+		},
+		jwt.WithValidMethods([]string{jwt.SigningMethodHS256.Alg()}),
+		jwt.WithIssuer(s.cfg.JWTIssuer),
+		jwt.WithAudience(s.cfg.JWTAudience),
+		jwt.WithExpirationRequired(),
+	)
 
 	if err != nil {
 		return uuid.Nil, err
@@ -94,9 +114,12 @@ func (s *authService) ValidateToken(ctx context.Context, token string) (uuid.UUI
 	return sub, nil
 }
 
+// On success, this function mints a JWT and returns it
 func (s *authService) generateToken(userID uuid.UUID) (string, error) {
 	claims := &jwt.RegisteredClaims{
 		Subject:   userID.String(),
+		Issuer:	s.cfg.JWTIssuer, // makeworkflow-api
+		Audience: jwt.ClaimStrings{s.cfg.JWTAudience}, // makeworkflow-client
 		IssuedAt:  jwt.NewNumericDate(time.Now()),
 		ExpiresAt: jwt.NewNumericDate(time.Now().Add(time.Duration(s.cfg.JWTExpiry) * time.Hour)),
 	}
@@ -104,3 +127,10 @@ func (s *authService) generateToken(userID uuid.UUID) (string, error) {
 	token := jwt.NewWithClaims(jwt.SigningMethodHS256, claims)
 	return token.SignedString([]byte(s.cfg.JWTSecret))
 }
+
+
+/*
+	There's a race condition between the check and the insert. 
+	A unique constraint on the email column in the DB is the real guard; 
+		the in-code check is just fast-fail UX.
+*/

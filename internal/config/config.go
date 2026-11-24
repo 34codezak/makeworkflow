@@ -15,6 +15,8 @@ type Config struct {
 	DatabaseURL string
 	JWTSecret   string
 	JWTExpiry   int // hours
+	JWTIssuer	string // "makeworkflow-api"
+	JWTAudience	string // "makeworkflow-client"
 }
 
 func Load() *Config {
