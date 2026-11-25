@@ -74,3 +74,5 @@ func (s *taskService) UpdateStatus(ctx context.Context, id uuid.UUID, status mod
 func (s *taskService) Delete(ctx context.Context, id uuid.UUID) error {
 	return s.taskRepo.Delete(ctx, id)
 }
+
+// Training Day 8

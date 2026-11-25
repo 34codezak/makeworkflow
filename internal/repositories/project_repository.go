@@ -33,6 +33,7 @@ func NewProjectRepository(db *sql.DB) ProjectRepository {
 	return &projectRepository{db: db}
 }
 
+// Logic for creating & updating a Project
 func (r *projectRepository) Create(ctx context.Context, p *models.Project) error {
 	p.ID = uuid.New()
 	p.CreatedAt = time.Now()
@@ -45,6 +46,7 @@ func (r *projectRepository) Create(ctx context.Context, p *models.Project) error
 	return err
 }
 
+// Retreive a specific project
 func (r *projectRepository) GetByID(ctx context.Context, id uuid.UUID) (*models.Project, error) {
 	p := &models.Project{}
 	err := r.db.QueryRowContext(ctx,
@@ -57,6 +59,7 @@ func (r *projectRepository) GetByID(ctx context.Context, id uuid.UUID) (*models.
 	return p, err
 }
 
+// List all projects
 func (r *projectRepository) List(ctx context.Context) ([]*models.Project, error) {
 	rows, err := r.db.QueryContext(ctx,
 		`SELECT id, name, description, created_at, updated_at FROM projects ORDER BY created_at DESC`,

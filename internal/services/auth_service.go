@@ -1,5 +1,4 @@
 
-
 package services
 
 import (
@@ -134,3 +133,6 @@ func (s *authService) generateToken(userID uuid.UUID) (string, error) {
 	A unique constraint on the email column in the DB is the real guard; 
 		the in-code check is just fast-fail UX.
 */
+
+// // Training Day 7
+
