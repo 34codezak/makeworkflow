@@ -28,7 +28,7 @@ type taskRepository struct {
 	db *sql.DB
 }
 
-func newTaskRepository(db *sql.DB) TaskRepository {
+func NewTaskRepository(db *sql.DB) TaskRepository {
 	return &taskRepository{db: db}
 }
 

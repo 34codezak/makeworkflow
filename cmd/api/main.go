@@ -1,31 +1,31 @@
 /*
-This is the program’s starting point. 
-It loads config (.env), 
-	opens the database connection, 
-	wires everything together (repositories → services → handlers → routes), 
-	starts the HTTP server, 
-	and handles graceful shutdown on SIGINT/SIGTERM. 
+This is the program's starting point.
+It loads config (.env),
+	opens the database connection,
+	wires everything together (repositories → services → handlers → routes),
+	starts the HTTP server,
+	and handles graceful shutdown on SIGINT/SIGTERM.
 	It should contain almost no business logic.
 */
 package main
 
 import (
-	"context" // for graceful shutdown of the HTTP server
+	"context"
 	"database/sql"
 	"log"
 	"net/http"
 	"os"
-	"os/signal" 
-	"syscall" 
+	"os/signal"
+	"syscall"
 	"time"
 
 	_ "github.com/jackc/pgx/v5/stdlib"
 
 	"github.com/34codezak/makeworkflow/internal/config"
-	// "github.com/34codezak/makeworkflow/internal/handlers"
-	// "github.com/34codezak/makeworkflow/internal/repositories"
-	// "github.com/34codezak/makeworkflow/internal/routes"
-	// "github.com/34codezak/makeworkflow/internal/services"
+	"github.com/34codezak/makeworkflow/internal/handlers"
+	"github.com/34codezak/makeworkflow/internal/repositories"
+	"github.com/34codezak/makeworkflow/internal/routes"
+	"github.com/34codezak/makeworkflow/internal/services"
 	"github.com/joho/godotenv"
 )
 
@@ -33,12 +33,12 @@ func main() {
 
 	// Load environment variables from .env file if it exists, otherwise use system environment
 	if err := godotenv.Load(); err != nil {
-    	if os.IsNotExist(err) {
-        	log.Println("No .env file found, using system environment")
-    	} else {
-        	log.Fatal(err) // real problem: file exists but couldn't be read
-    	}
-	}   
+		if os.IsNotExist(err) {
+			log.Println("No .env file found, using system environment")
+		} else {
+			log.Fatal(err)
+		}
+	}
 
 	cfg := config.Load()
 
@@ -57,21 +57,20 @@ func main() {
 	}
 
 	// Wire dependencies bottom-up
-	// userRepo := repositories.NewUserRepository(db)
-	// taskRepo := repositories.NewTaskRepository(db)
-	// projectRepo := repositories.NewProjectRepository(db)
+	userRepo := repositories.NewUserRepository(db)
+	taskRepo := repositories.NewTaskRepository(db)
+	projectRepo := repositories.NewProjectRepository(db)
 
-	// authService := services.NewAuthService(userRepo, cfg)
-	// taskService := services.NewTaskService(taskRepo, projectRepo)
-	// projectService := services.NewProjectService(projectRepo)
+	authSvc := services.NewAuthService(userRepo, cfg)
+	taskService := services.NewTaskService(taskRepo, projectRepo)
+	projectService := services.NewProjectService(projectRepo)
 
-	// authHandler := handlers.NewAuthHandler(authService)
-	// taskHandler := handlers.NewTaskHandler(taskService)
-	// projectHandler := handlers.NewProjectHandler(projectService)
+	authHandler := handlers.NewAuthHandler(authSvc)
+	taskHandler := handlers.NewTaskHandler(taskService)
+	projectHandler := handlers.NewProjectHandler(projectService)
 
-	// r := routes.NewRouter(authHandler, taskHandler, projectHandler)
+	r := routes.Setup(authHandler, taskHandler, projectHandler, authSvc, cfg)
 
-	// Initialize the router with handlers and middleware
 	srv := &http.Server{
 		Addr:         ":" + cfg.Port,
 		Handler:      r,
@@ -90,7 +89,7 @@ func main() {
 
 	// Graceful shutdown
 	quit := make(chan os.Signal, 1)
-	signal.Notify(quit, syscall.SIGNT, syscall.SIGINT, syscall.SIGTERM)
+	signal.Notify(quit, syscall.SIGINT, syscall.SIGTERM)
 	<-quit
 
 	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
@@ -100,4 +99,4 @@ func main() {
 		log.Fatalf("Server forced to shutdown: %v", err)
 	}
 	log.Println("Server stopped. Exiting...")
-}
+}   

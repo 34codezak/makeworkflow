@@ -134,5 +134,5 @@ func (s *authService) generateToken(userID uuid.UUID) (string, error) {
 		the in-code check is just fast-fail UX.
 */
 
-// // Training Day 7
+// Training Day 7 //
 
