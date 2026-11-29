@@ -5,7 +5,7 @@
 ## Architecture & Design
 
 Makeworkflow follows a strict **Layered Architecture** to ensure separation of concerns:
-`HTTP Handlers` ➔ `Services (Business Logic)` ➔ `Repositories (Data Access)` ➔ `Database`
+`HTTP Handlers` ➔ `Services` ➔ `Repositories` ➔ `Database`
 
 **Key Design Decisions:**
 * **Dependency Injection:** Explicit constructor injection in `main.go`. No heavy DI frameworks required.
