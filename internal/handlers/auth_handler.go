@@ -1,7 +1,7 @@
 /*
-This is the HTTP layer. 
-Handler parses the request, validates input, calls a service, 
-	and writes the JSON response and status code. 
+This is the HTTP layer.
+Handler parses the request, validates input, calls a service,
+	and writes the JSON response and status code.
 	It knows about HTTP but not about SQL.
 */
 
@@ -25,14 +25,14 @@ func NewAuthHandler(svc services.AuthService) *AuthHandler {
 }
 
 type registerRequest struct {
-	Email	string `json:"email"`
-	Password	string `json:"password"`
-	Name	string `json:"name"`
+	Email    string `json:"email"`
+	Password string `json:"password"`
+	Name     string `json:"name"`
 }
 
 type loginRequest struct {
-	Email	string `json:"email"`
-	Password	string `json:"password"`
+	Email    string `json:"email"`
+	Password string `json:"password"`
 }
 
 func (h *AuthHandler) Register(w http.ResponseWriter, r *http.Request) {
@@ -80,4 +80,3 @@ func (h *AuthHandler) Login(w http.ResponseWriter, r *http.Request) {
 
 	writeJSON(w, http.StatusOK, map[string]string{"token": token})
 }
-

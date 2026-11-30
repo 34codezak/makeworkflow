@@ -1,6 +1,7 @@
 /*
 This is the program's starting point.
 It loads config (.env),
+
 	opens the database connection,
 	wires everything together (repositories → services → handlers → routes),
 	starts the HTTP server,
@@ -99,4 +100,4 @@ func main() {
 		log.Fatalf("Server forced to shutdown: %v", err)
 	}
 	log.Println("Server stopped. Exiting...")
-}   
+}

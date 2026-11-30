@@ -1,5 +1,5 @@
 /*
-Reads environment variables (DB URL, port, JWT secret, etc.) 
+Reads environment variables (DB URL, port, JWT secret, etc.)
 	into a typed Config struct so the rest of the app doesn’t call os.Getenv directly.
 */
 
@@ -11,20 +11,22 @@ import (
 )
 
 type Config struct {
-	Port 	  string
+	Port        string
 	DatabaseURL string
 	JWTSecret   string
-	JWTExpiry   int // hours
-	JWTIssuer	string // "makeworkflow-api"
-	JWTAudience	string // "makeworkflow-client"
+	JWTExpiry   int    // hours
+	JWTIssuer   string // "makeworkflow-api"
+	JWTAudience string // "makeworkflow-client"
 }
 
 func Load() *Config {
 	return &Config{
-		Port: getEnv("PORT", "8080"),
+		Port:        getEnv("PORT", "8080"),
 		DatabaseURL: getEnv("DATABASE_URL", "postgres://user:password@localhost:5432/taskflow?sslmode=disable"),
-		JWTSecret: getEnv("JWT_SECRET", "default-secret"),
-		JWTExpiry: getEnvInt("JWT_EXPIRY", 24),
+		JWTSecret:   getEnv("JWT_SECRET", "default-secret"),
+		JWTExpiry:   getEnvInt("JWT_EXPIRY", 24),
+		JWTIssuer:   getEnv("JWT_ISSUER", "makeworkflow-api"),     
+        JWTAudience: getEnv("JWT_AUDIENCE", "makeworkflow-client"), 
 	}
 }
 

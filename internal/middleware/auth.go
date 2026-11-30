@@ -1,5 +1,5 @@
 /*
-validates the token or session on protected routes 
+validates the token or session on protected routes
 	and puts the user into the request context.
 */
 
@@ -10,8 +10,8 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/google/uuid"
 	"github.com/34codezak/makeworkflow/internal/services"
+	"github.com/google/uuid"
 )
 
 type ctxKey string
@@ -53,4 +53,3 @@ func UserIDFromContext(ctx context.Context) (uuid.UUID, bool) {
 	id, ok := ctx.Value(userIDKey).(uuid.UUID)
 	return id, ok
 }
-

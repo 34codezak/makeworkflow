@@ -1,4 +1,3 @@
-
 package services
 
 import (
@@ -14,16 +13,15 @@ import (
 	"golang.org/x/crypto/bcrypt"
 )
 
-
 // sentinel error pattern:
-	/*
-		defines two package-level error values
-		It creates a single, shared error value. 
-		Callers can then check for it with errors.Is
-	*/
+/*
+	defines two package-level error values
+	It creates a single, shared error value.
+	Callers can then check for it with errors.Is
+*/
 var (
 	ErrInvalidCredentials = errors.New("invalid email or password")
-	ErrUserExists = errors.New("user already exists")
+	ErrUserExists         = errors.New("user already exists")
 )
 
 // Contract — callers depend on this, not the concrete type
@@ -38,8 +36,8 @@ type AuthService interface {
 // Implementation holding a UserRepository and *config.Config
 type authService struct {
 	userRepo repositories.UserRepository
-	
-	cfg *config.Config 
+
+	cfg *config.Config
 }
 
 // Constructor (factory) — returns the interface, enabling test mocks
@@ -85,7 +83,7 @@ func (s *authService) Login(ctx context.Context, email, password string) (string
 		return "", ErrInvalidCredentials
 	}
 
-	return s.generateToken(user.ID) 
+	return s.generateToken(user.ID)
 }
 
 func (s *authService) ValidateToken(ctx context.Context, token string) (uuid.UUID, error) {
@@ -117,8 +115,8 @@ func (s *authService) ValidateToken(ctx context.Context, token string) (uuid.UUI
 func (s *authService) generateToken(userID uuid.UUID) (string, error) {
 	claims := &jwt.RegisteredClaims{
 		Subject:   userID.String(),
-		Issuer:	s.cfg.JWTIssuer, // makeworkflow-api
-		Audience: jwt.ClaimStrings{s.cfg.JWTAudience}, // makeworkflow-client
+		Issuer:    s.cfg.JWTIssuer,                     // makeworkflow-api
+		Audience:  jwt.ClaimStrings{s.cfg.JWTAudience}, // makeworkflow-client
 		IssuedAt:  jwt.NewNumericDate(time.Now()),
 		ExpiresAt: jwt.NewNumericDate(time.Now().Add(time.Duration(s.cfg.JWTExpiry) * time.Hour)),
 	}
@@ -127,12 +125,10 @@ func (s *authService) generateToken(userID uuid.UUID) (string, error) {
 	return token.SignedString([]byte(s.cfg.JWTSecret))
 }
 
-
 /*
-	There's a race condition between the check and the insert. 
-	A unique constraint on the email column in the DB is the real guard; 
+	There's a race condition between the check and the insert.
+	A unique constraint on the email column in the DB is the real guard;
 		the in-code check is just fast-fail UX.
 */
 
 // Training Day 7 //
-

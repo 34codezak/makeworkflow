@@ -6,9 +6,9 @@ import (
 	"encoding/json"
 	"net/http"
 
-	"github.com/google/uuid"
 	"github.com/34codezak/makeworkflow/internal/models"
 	"github.com/34codezak/makeworkflow/internal/services"
+	"github.com/google/uuid"
 )
 
 type TaskHandler struct {
@@ -20,9 +20,9 @@ func NewTaskHandler(svc services.TaskService) *TaskHandler {
 }
 
 type createTaskRequest struct {
-	ProjectID	uuid.UUID `json:"project_id"`
-	Title	string `json:"title"`
-	Description	string `json:"description"`
+	ProjectID   uuid.UUID `json:"project_id"`
+	Title       string    `json:"title"`
+	Description string    `json:"description"`
 }
 
 type updateStatusRequest struct {
@@ -126,4 +126,3 @@ func (h *TaskHandler) Delete(w http.ResponseWriter, r *http.Request) {
 
 	w.WriteHeader(http.StatusNoContent)
 }
-

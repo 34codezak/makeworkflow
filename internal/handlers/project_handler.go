@@ -6,8 +6,8 @@ import (
 	"encoding/json"
 	"net/http"
 
-	"github.com/google/uuid"
 	"github.com/34codezak/makeworkflow/internal/services"
+	"github.com/google/uuid"
 )
 
 type ProjectHandler struct {
@@ -19,8 +19,8 @@ func NewProjectHandler(svc services.ProjectService) *ProjectHandler {
 }
 
 type createProjectRequest struct {
-	Name	string `json:"name"`
-	Description	string `json:"description"`
+	Name        string `json:"name"`
+	Description string `json:"description"`
 }
 
 func (h *ProjectHandler) Create(w http.ResponseWriter, r *http.Request) {
@@ -85,4 +85,3 @@ func (h *ProjectHandler) Delete(w http.ResponseWriter, r *http.Request) {
 
 	w.WriteHeader(http.StatusNoContent)
 }
-

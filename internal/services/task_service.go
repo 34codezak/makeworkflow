@@ -1,17 +1,16 @@
-
 package services
 
 import (
 	"context"
 	"errors"
-	
-	"github.com/google/uuid"
+
 	"github.com/34codezak/makeworkflow/internal/models"
 	"github.com/34codezak/makeworkflow/internal/repositories"
+	"github.com/google/uuid"
 )
 
 var (
-	ErrTaskNotFound = errors.New("task not found")
+	ErrTaskNotFound    = errors.New("task not found")
 	ErrProjectNotfound = errors.New("project not found")
 )
 
@@ -28,7 +27,7 @@ type TaskService interface {
 }
 
 type taskService struct {
-	taskRepo repositories.TaskRepository
+	taskRepo    repositories.TaskRepository
 	projectRepo repositories.ProjectRepository
 }
 
@@ -42,11 +41,11 @@ func (s *taskService) Create(ctx context.Context, projectID uuid.UUID, title, de
 		return nil, ErrProjectNotfound
 	}
 
-	t := &models.Task {
-		Title: title,
+	t := &models.Task{
+		Title:       title,
 		Description: description,
-		Status: models.TaskStatusPending,
-		ProjectID: projectID,
+		Status:      models.TaskStatusPending,
+		ProjectID:   projectID,
 	}
 
 	if err := s.taskRepo.Create(ctx, t); err != nil {
