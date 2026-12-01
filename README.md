@@ -1,139 +1,196 @@
-# Makeworkflow
+[![GitHub Workflow Status (branch)](https://img.shields.io/github/actions/workflow/status/golang-migrate/migrate/ci.yaml?branch=master)](https://github.com/golang-migrate/migrate/actions/workflows/ci.yaml?query=branch%3Amaster)
+[![GoDoc](https://pkg.go.dev/badge/github.com/golang-migrate/migrate)](https://pkg.go.dev/github.com/golang-migrate/migrate/v4)
+[![Coverage Status](https://img.shields.io/coveralls/github/golang-migrate/migrate/master.svg)](https://coveralls.io/github/golang-migrate/migrate?branch=master)
+[![packagecloud.io](https://img.shields.io/badge/deb-packagecloud.io-844fec.svg)](https://packagecloud.io/golang-migrate/migrate?filter=debs)
+[![Docker Pulls](https://img.shields.io/docker/pulls/migrate/migrate.svg)](https://hub.docker.com/r/migrate/migrate/)
+![Supported Go Versions](https://img.shields.io/badge/Go-1.23%2C%201.24-lightgrey.svg)
+[![GitHub Release](https://img.shields.io/github/release/golang-migrate/migrate.svg)](https://github.com/golang-migrate/migrate/releases)
+[![Go Report Card](https://goreportcard.com/badge/github.com/golang-migrate/migrate/v4)](https://goreportcard.com/report/github.com/golang-migrate/migrate/v4)
 
-**Makeworkflow** is a robust, high-performance Task and Project Management REST API built with Go. It features a clean, layered architecture, JWT-based authentication, and seamless PostgreSQL integration, designed for scalability, testability, and maintainability.
+# migrate
 
-## Architecture & Design
+__Database migrations written in Go. Use as [CLI](#cli-usage) or import as [library](#use-in-your-go-project).__
 
-Makeworkflow follows a strict **Layered Architecture** to ensure separation of concerns:
-`HTTP Handlers` ➔ `Services` ➔ `Repositories` ➔ `Database`
+* Migrate reads migrations from [sources](#migration-sources)
+   and applies them in correct order to a [database](#databases).
+* Drivers are "dumb", migrate glues everything together and makes sure the logic is bulletproof.
+   (Keeps the drivers lightweight, too.)
+* Database drivers don't assume things or try to correct user input. When in doubt, fail.
 
-**Key Design Decisions:**
-* **Dependency Injection:** Explicit constructor injection in `main.go`. No heavy DI frameworks required.
-* **Interface-Driven:** Repositories are defined as interfaces, making unit testing and mocking trivial.
-* **Compiler-Enforced Privacy:** All application code resides in the `internal/` directory, preventing external modules from importing internal logic.
-* **Chi Router:** A lightweight, idiomatic, and `net/http` compatible router with clean route grouping.
-* **Graceful Shutdown:** Drains in-flight requests before exiting to ensure zero-downtime deployments.
-* **pgx via `database/sql`:** Combines the raw performance of `pgx` with the familiar standard library API.
+Forked from [mattes/migrate](https://github.com/mattes/migrate)
 
-## Tech Stack
+## Databases
 
-* **Language:** Go 1.22+
-* **Router:** [go-chi/chi](https://github.com/go-chi/chi)
-* **Database:** PostgreSQL 16 (via `jackc/pgx`)
-* **Authentication:** JWT (`golang-jwt/jwt`) & Bcrypt
-* **Containerization:** Docker & Docker Compose
+Database drivers run migrations. [Add a new database?](database/driver.go)
 
-## Project Structure
+* [PostgreSQL](database/postgres)
+* [PGX v4](database/pgx)
+* [PGX v5](database/pgx/v5)
+* [Redshift](database/redshift)
+* [Ql](database/ql)
+* [Cassandra / ScyllaDB](database/cassandra)
+* [SQLite](database/sqlite)
+* [SQLite3](database/sqlite3) ([todo #165](https://github.com/mattes/migrate/issues/165))
+* [SQLCipher](database/sqlcipher)
+* [MySQL / MariaDB](database/mysql)
+* [Neo4j](database/neo4j)
+* [MongoDB](database/mongodb)
+* [CrateDB](database/crate) ([todo #170](https://github.com/mattes/migrate/issues/170))
+* [Shell](database/shell) ([todo #171](https://github.com/mattes/migrate/issues/171))
+* [Google Cloud Spanner](database/spanner)
+* [CockroachDB](database/cockroachdb)
+* [YugabyteDB](database/yugabytedb)
+* [ClickHouse](database/clickhouse)
+* [Firebird](database/firebird)
+* [MS SQL Server](database/sqlserver)
+* [rqlite](database/rqlite)
 
-```text
-.
-├── cmd/api/main.go           # Application entrypoint & DI wiring
-├── internal/
-│   ├── config/               # Environment & configuration loading
-│   ├── handlers/             # HTTP request/response handling
-│   ├── middleware/           # Auth, Logging, CORS
-│   ├── models/               # Domain structs (User, Project, Task)
-│   ├── repositories/         # Database access layer (Interfaces & SQL)
-│   ├── routes/               # Chi router setup & route definitions
-│   └── services/             # Core business logic
-├── migrations/               # PostgreSQL schema initialization
-├── docker-compose.yml        # Local development environment
-├── Dockerfile                # Multi-stage production build
-└── .env.example              # Environment variables template
-```
+### Database URLs
 
-## Quick Start
+Database connection strings are specified via URLs. The URL format is driver dependent but generally has the form: `dbdriver://username:password@host:port/dbname?param1=true&param2=false`
 
-### Prerequisites
-* [Go 1.22+](https://go.dev/dl/)
-* [Docker & Docker Compose](https://docs.docker.com/get-docker/)
+Any [reserved URL characters](https://en.wikipedia.org/wiki/Percent-encoding#Percent-encoding_reserved_characters) need to be escaped. Note, the `%` character also [needs to be escaped](https://en.wikipedia.org/wiki/Percent-encoding#Percent-encoding_the_percent_character)
 
-### 1. Clone the Repository
-```bash
-git clone https://github.com/34codezak/makeworkflow.git
-cd makeworkflow
-```
+Explicitly, the following characters need to be escaped:
+`!`, `#`, `$`, `%`, `&`, `'`, `(`, `)`, `*`, `+`, `,`, `/`, `:`, `;`, `=`, `?`, `@`, `[`, `]`
 
-### 2. Configure Environment Variables
-Copy the example environment file and adjust it if necessary:
-```bash
-cp .env.example .env
-```
-*(The default `.env` uses `postgres://taskflow:taskflow@localhost:5432/taskflow?sslmode=disable`)*
-
-### 3. Run with Docker Compose
-This will spin up the PostgreSQL database, run the initial migrations automatically via the `docker-entrypoint-initdb.d` volume, and start the API server.
-```bash
-docker compose up -d
-```
-
-The API will be available at `http://localhost:8080`.
-Check the health endpoint:
-```bash
-curl http://localhost:8080/health
-```
-
-## API Endpoints
-
-### Authentication (Public)
-| Method | Path | Description |
-| :--- | :--- | :--- |
-| `POST` | `/api/v1/auth/register` | Register a new user |
-| `POST` | `/api/v1/auth/login` | Login and receive a JWT |
-
-### Projects (Protected)
-| Method | Path | Description |
-| :--- | :--- | :--- |
-| `GET` | `/api/v1/projects` | List all projects |
-| `POST` | `/api/v1/projects` | Create a new project |
-| `GET` | `/api/v1/projects/:id` | Get a specific project |
-| `DELETE` | `/api/v1/projects/:id` | Delete a project (cascades to tasks) |
-
-### Tasks (Protected)
-| Method |                  Path |                                 Description |
-| :--- |                        :--- |                                  :--- |
-| `GET` |                   `/api/v1/projects/:project_id/tasks` |        List tasks in a specific project |
-| `POST` |                  `/api/v1/tasks` |                             Create a new task |
-| `GET` |                   `/api/v1/tasks/:id` |                         Get a specific task |
-| `PATCH` |                  `/api/v1/tasks/:id/status` |                 Update task status (`pending`, `in_progress`, `done`) |
-
-| `DELETE` |                `/api/v1/tasks/:id` |                         Delete a task |
-
-*Note: Protected routes require an `Authorization: Bearer <token>` header.*
-
-## Local Development
-
-If you prefer to run the API locally without Docker (assuming you have a local PostgreSQL instance running):
+It's easiest to always run the URL parts of your DB connection URL (e.g. username, password, etc) through an URL encoder. See the example Python snippets below:
 
 ```bash
-# Install dependencies
-go mod tidy
-
-# Run database migrations manually
-psql -U your_user -d your_db -f migrations/001_init.sql
-
-# Start the server
-go run cmd/api/main.go
+$ python3 -c 'import urllib.parse; print(urllib.parse.quote(input("String to encode: "), ""))'
+String to encode: FAKEpassword!#$%&'()*+,/:;=?@[]
+FAKEpassword%21%23%24%25%26%27%28%29%2A%2B%2C%2F%3A%3B%3D%3F%40%5B%5D
+$ python2 -c 'import urllib; print urllib.quote(raw_input("String to encode: "), "")'
+String to encode: FAKEpassword!#$%&'()*+,/:;=?@[]
+FAKEpassword%21%23%24%25%26%27%28%29%2A%2B%2C%2F%3A%3B%3D%3F%40%5B%5D
+$
 ```
 
-## Extending the API
+## Migration Sources
 
-Adding a new resource (e.g., `comments`) is straightforward and requires touching only a few places:
-1. **Models:** Define the struct in `internal/models/comment.go`.
-2. **Repositories:** Create the interface and SQL implementation in `internal/repositories/comment_repository.go`.
-3. **Services:** Add business logic in `internal/services/comment_service.go`.
-4. **Handlers:** Handle HTTP parsing/responses in `internal/handlers/comment_handler.go`.
-5. **Routes:** Register the new routes in `internal/routes/routes.go`.
-6. **Wiring:** Inject the new dependencies in `cmd/api/main.go`.
+Source drivers read migrations from local or remote sources. [Add a new source?](source/driver.go)
 
-## 🐳 Production Deployment
+* [Filesystem](source/file) - read from filesystem
+* [io/fs](source/iofs) - read from a Go [io/fs](https://pkg.go.dev/io/fs#FS)
+* [Go-Bindata](source/go_bindata) - read from embedded binary data ([jteeuwen/go-bindata](https://github.com/jteeuwen/go-bindata))
+* [pkger](source/pkger) - read from embedded binary data ([markbates/pkger](https://github.com/markbates/pkger))
+* [GitHub](source/github) - read from remote GitHub repositories
+* [GitHub Enterprise](source/github_ee) - read from remote GitHub Enterprise repositories
+* [Bitbucket](source/bitbucket) - read from remote Bitbucket repositories
+* [Gitlab](source/gitlab) - read from remote Gitlab repositories
+* [AWS S3](source/aws_s3) - read from Amazon Web Services S3
+* [Google Cloud Storage](source/google_cloud_storage) - read from Google Cloud Platform Storage
 
-Build the optimized, multi-stage Docker image:
+## CLI usage
+
+* Simple wrapper around this library.
+* Handles ctrl+c (SIGINT) gracefully.
+* No config search paths, no config files, no magic ENV var injections.
+
+[CLI Documentation](cmd/migrate) (includes CLI install instructions)
+
+### Basic usage
+
 ```bash
-docker build -t makeworkflow:latest .
+$ migrate -source file://path/to/migrations -database postgres://localhost:5432/database up 2
 ```
 
-Run the container:
+### Docker usage
+
 ```bash
-docker run -d -p 8080:8080 --env-file .env makeworkflow:latest
+$ docker run -v {{ migration dir }}:/migrations --network host migrate/migrate
+    -path=/migrations/ -database postgres://localhost:5432/database up 2
 ```
+
+## Use in your Go project
+
+* API is stable and frozen for this release (v3 & v4).
+* Uses [Go modules](https://golang.org/cmd/go/#hdr-Modules__module_versions__and_more) to manage dependencies.
+* To help prevent database corruptions, it supports graceful stops via `GracefulStop chan bool`.
+* Bring your own logger.
+* Uses `io.Reader` streams internally for low memory overhead.
+* Thread-safe and no goroutine leaks.
+
+__[Go Documentation](https://pkg.go.dev/github.com/golang-migrate/migrate/v4)__
+
+```go
+import (
+    "github.com/golang-migrate/migrate/v4"
+    _ "github.com/golang-migrate/migrate/v4/database/postgres"
+    _ "github.com/golang-migrate/migrate/v4/source/github"
+)
+
+func main() {
+    m, err := migrate.New(
+        "github://mattes:personal-access-token@mattes/migrate_test",
+        "postgres://localhost:5432/database?sslmode=enable")
+    m.Steps(2)
+}
+```
+
+Want to use an existing database client?
+
+```go
+import (
+    "database/sql"
+    _ "github.com/lib/pq"
+    "github.com/golang-migrate/migrate/v4"
+    "github.com/golang-migrate/migrate/v4/database/postgres"
+    _ "github.com/golang-migrate/migrate/v4/source/file"
+)
+
+func main() {
+    db, err := sql.Open("postgres", "postgres://localhost:5432/database?sslmode=enable")
+    driver, err := postgres.WithInstance(db, &postgres.Config{})
+    m, err := migrate.NewWithDatabaseInstance(
+        "file:///migrations",
+        "postgres", driver)
+    m.Up() // or m.Steps(2) if you want to explicitly set the number of migrations to run
+}
+```
+
+## Getting started
+
+Go to [getting started](GETTING_STARTED.md)
+
+## Tutorials
+
+* [CockroachDB](database/cockroachdb/TUTORIAL.md)
+* [PostgreSQL](database/postgres/TUTORIAL.md)
+
+(more tutorials to come)
+
+## Migration files
+
+Each migration has an up and down migration. [Why?](FAQ.md#why-two-separate-files-up-and-down-for-a-migration)
+
+```bash
+1481574547_create_users_table.up.sql
+1481574547_create_users_table.down.sql
+```
+
+[Best practices: How to write migrations.](MIGRATIONS.md)
+
+## Coming from another db migration tool?
+
+Check out [migradaptor](https://github.com/musinit/migradaptor/).
+*Note: migradaptor is not affiliated or supported by this project*
+
+## Versions
+
+Version | Supported? | Import | Notes
+--------|------------|--------|------
+**master** | :white_check_mark: | `import "github.com/golang-migrate/migrate/v4"` | New features and bug fixes arrive here first |
+**v4** | :white_check_mark: | `import "github.com/golang-migrate/migrate/v4"` | Used for stable releases |
+**v3** | :x: | `import "github.com/golang-migrate/migrate"` (with package manager) or `import "gopkg.in/golang-migrate/migrate.v3"` (not recommended) | **DO NOT USE** - No longer supported |
+
+## Development and Contributing
+
+Yes, please! [`Makefile`](Makefile) is your friend,
+read the [development guide](CONTRIBUTING.md).
+
+Also have a look at the [FAQ](FAQ.md).
+
+---
+
+Looking for alternatives? [https://awesome-go.com/#database](https://awesome-go.com/#database).
