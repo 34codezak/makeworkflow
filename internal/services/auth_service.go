@@ -3,8 +3,11 @@ package services
 import (
 	"context"
 	"errors"
-	"time"
 	"fmt"
+	"time"
+	"net/mail"
+	"strings"
+	"unicode/utf8"
 
 	"github.com/34codezak/makeworkflow/internal/config"
 	"github.com/34codezak/makeworkflow/internal/models"
@@ -23,6 +26,8 @@ import (
 var (
 	ErrInvalidCredentials = errors.New("invalid email or password")
 	ErrUserExists         = errors.New("user already exists")
+	ErrInvalidInput      = errors.New("invalid registration input")
+	ErrWeakPassword    = errors.New("password does not meet requirements")
 )
 
 // Contract — callers depend on this, not the concrete type
@@ -39,6 +44,36 @@ type authService struct {
 	userRepo repositories.UserRepository
 
 	cfg *config.Config
+}
+
+// validate registration
+func validateRegistration(email, password, name string) (string, error) {
+	email = strings.ToLower(strings.TrimSpace(email))
+	name = strings.TrimSpace(name)
+
+	if email == "" || name == "" {
+		return "", ErrInvalidInput
+	}
+
+	parsed, err := mail.ParseAddress(email)
+	if err != nil || parsed.Address != email {
+		return "", ErrInvalidInput
+	}
+
+	if utf8.RuneCountInString(password) < 12 {
+		return "", ErrWeakPassword
+	}
+
+	// bcrypt accepts a maximum of 72 password bytes.
+	if len([]byte(password)) > 72 {
+		return "", ErrWeakPassword
+	}
+
+	if utf8.RuneCountInString(name) > 100 {
+		return "", ErrInvalidInput
+	}
+
+	return email, nil
 }
 
 // Constructor (factory) — returns the interface, enabling test mocks
@@ -73,62 +108,74 @@ func (s *authService) Register(ctx context.Context, email, password, name string
 	return user, nil
 }
 
-func (s *authService) Login(ctx context.Context, email, password string) (string, error) {
-	user, err := s.userRepo.GetByEmail(ctx, email)
+func (s *authService) Login(ctx context.Context, email, password string,) (string, error) {
+    email = strings.ToLower(strings.TrimSpace(email))
 
-	if err != nil {
-		return "", ErrInvalidCredentials
-	}
+    if email == "" || password == "" {
+        return "", ErrInvalidCredentials
+    }
 
-	if err := bcrypt.CompareHashAndPassword([]byte(user.Password), []byte(password)); err != nil {
-		return "", ErrInvalidCredentials
-	}
+    user, err := s.userRepo.GetByEmail(ctx, email)
+    if err != nil {
+        if errors.Is(err, repositories.ErrUserNotFound) {
+            return "", ErrInvalidCredentials
+        }
 
-	return s.generateToken(user.ID)
+        return "", fmt.Errorf("get user for login: %w", err)
+    }
+
+    if err := bcrypt.CompareHashAndPassword(
+        []byte(user.Password),
+        []byte(password),
+    ); err != nil {
+        return "", ErrInvalidCredentials
+    }
+
+    return s.generateToken(user.ID)
 }
 
 func (s *authService) ValidateToken(
-    ctx context.Context,
-    tokenString string,
+	ctx context.Context,
+	tokenString string,
 ) (uuid.UUID, error) {
 
-    if err := ctx.Err(); err != nil {
-        return uuid.Nil, err
-    }
+	if err := ctx.Err(); err != nil {
+		return uuid.Nil, err
+	}
 
-    claims := &jwt.RegisteredClaims{}
+	claims := &jwt.RegisteredClaims{}
 
-    token, err := jwt.ParseWithClaims(
-        tokenString,
-        claims,
-        func(token *jwt.Token) (interface{}, error) {
-            if token.Method != jwt.SigningMethodHS256 {
-                return nil, errors.New("unexpected signing method")
-            }
+	token, err := jwt.ParseWithClaims(
+		tokenString,
+		claims,
+		func(token *jwt.Token) (interface{}, error) {
+			if token.Method != jwt.SigningMethodHS256 {
+				return nil, errors.New("unexpected signing method")
+			}
 
-            return []byte(s.cfg.JWTSecret), nil
-        },
-        jwt.WithValidMethods([]string{
-            jwt.SigningMethodHS256.Alg(),
-        }),
-        jwt.WithExpirationRequired(),
-        jwt.WithIssuedAt(),
-    )
+			return []byte(s.cfg.JWTSecret), nil
+		},
+		jwt.WithValidMethods([]string{
+			jwt.SigningMethodHS256.Alg(),
+		}),
+		jwt.WithExpirationRequired(),
+		jwt.WithIssuedAt(),
+	)
 
-    if err != nil {
-        return uuid.Nil, fmt.Errorf("validate token: %w", err)
-    }
+	if err != nil {
+		return uuid.Nil, fmt.Errorf("validate token: %w", err)
+	}
 
-    if !token.Valid {
-        return uuid.Nil, errors.New("invalid token")
-    }
+	if !token.Valid {
+		return uuid.Nil, errors.New("invalid token")
+	}
 
-    userID, err := uuid.Parse(claims.Subject)
-    if err != nil || userID == uuid.Nil {
-        return uuid.Nil, errors.New("invalid token subject")
-    }
+	userID, err := uuid.Parse(claims.Subject)
+	if err != nil || userID == uuid.Nil {
+		return uuid.Nil, errors.New("invalid token subject")
+	}
 
-    return userID, nil
+	return userID, nil
 }
 
 // On success, this function mints a JWT and returns it

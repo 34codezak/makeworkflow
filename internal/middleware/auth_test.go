@@ -2,74 +2,116 @@ package middleware
 
 import (
 	"context"
+	"errors"
+	"github.com/34codezak/makeworkflow/internal/models"
 	"net/http"
 	"net/http/httptest"
 	"testing"
 
-	"github.com/34codezak/makeworkflow/internal/models"
-	"github.com/34codezak/makeworkflow/internal/services"
 	"github.com/google/uuid"
 )
 
-type mockAuthSvc struct {
-	ValidateTokenFunc func(ctx context.Context, token string) (uuid.UUID, error)
+type mockAuthService struct {
+	userID uuid.UUID
+	err    error
 }
 
-func (m *mockAuthSvc) Register(ctx context.Context, email, password, name string) (*models.User, error) {
+func (m *mockAuthService) ValidateToken(
+	ctx context.Context,
+	token string,
+) (uuid.UUID, error) {
+	return m.userID, m.err
+}
+
+func (m *mockAuthService) Register(
+	ctx context.Context,
+	email, password, name string,
+) (*models.User, error) {
 	return nil, nil
 }
-func (m *mockAuthSvc) Login(ctx context.Context, email, password string) (string, error) {
+
+func (m *mockAuthService) Login(
+	ctx context.Context,
+	email, password string,
+) (string, error) {
 	return "", nil
-}
-func (m *mockAuthSvc) ValidateToken(ctx context.Context, token string) (uuid.UUID, error) {
-	return m.ValidateTokenFunc(ctx, token)
 }
 
 func TestAuthMiddleware(t *testing.T) {
 	userID := uuid.New()
-	svc := &mockAuthSvc{
-		ValidateTokenFunc: func(ctx context.Context, token string) (uuid.UUID, error) {
-			if token == "valid-token" {
-				return userID, nil
-			}
-			return uuid.Nil, services.ErrInvalidCredentials
+
+	tests := []struct {
+		name       string
+		header     string
+		serviceErr error
+		wantStatus int
+	}{
+		{
+			name:       "Valid token",
+			header:     "Bearer valid-token",
+			wantStatus: http.StatusOK,
+		},
+		{
+			name:       "Missing header",
+			header:     "",
+			wantStatus: http.StatusUnauthorized,
+		},
+		{
+			name:       "Invalid scheme",
+			header:     "Basic token",
+			wantStatus: http.StatusUnauthorized,
+		},
+		{
+			name:       "Missing token",
+			header:     "Bearer",
+			wantStatus: http.StatusUnauthorized,
+		},
+		{
+			name:       "Invalid token",
+			header:     "Bearer invalid-token",
+			serviceErr: errors.New("invalid token"),
+			wantStatus: http.StatusUnauthorized,
 		},
 	}
 
-	handler := Auth(svc)(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		id, ok := UserIDFromContext(r.Context())
-		if !ok || id != userID {
-			t.Error("expected valid userID in context")
-		}
-		w.WriteHeader(http.StatusOK)
-	}))
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			authSvc := &mockAuthService{
+				userID: userID,
+				err:    tt.serviceErr,
+			}
 
-	t.Run("Valid Token", func(t *testing.T) {
-		req := httptest.NewRequest("GET", "/", nil)
-		req.Header.Set("Authorization", "Bearer valid-token")
-		rr := httptest.NewRecorder()
-		handler.ServeHTTP(rr, req)
-		if rr.Code != http.StatusOK {
-			t.Errorf("expected 200, got %d", rr.Code)
-		}
-	})
+			handler := Auth(authSvc)(
+				http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+					id, ok := UserIDFromContext(r.Context())
 
-	t.Run("Missing Header", func(t *testing.T) {
-		req := httptest.NewRequest("GET", "/", nil)
-		rr := httptest.NewRecorder()
-		handler.ServeHTTP(rr, req)
-		if rr.Code != http.StatusUnauthorized {
-			t.Errorf("expected 401, got %d", rr.Code)
-		}
-	})
+					if !ok || id != userID {
+						t.Error("authenticated user ID missing from context")
+					}
 
-	t.Run("Invalid Token", func(t *testing.T) {
-		req := httptest.NewRequest("GET", "/", nil)
-		req.Header.Set("Authorization", "Bearer invalid-token")
-		rr := httptest.NewRecorder()
-		handler.ServeHTTP(rr, req)
-		if rr.Code != http.StatusUnauthorized {
-			t.Errorf("expected 401, got %d", rr.Code)
-		}
-	})
+					w.WriteHeader(http.StatusOK)
+				}),
+			)
+
+			req := httptest.NewRequest(
+				http.MethodGet,
+				"/protected",
+				nil,
+			)
+
+			req.Header.Set("Authorization", tt.header)
+
+			rec := httptest.NewRecorder()
+
+			handler.ServeHTTP(rec, req)
+
+			if rec.Code != tt.wantStatus {
+				t.Errorf(
+					"expected status %d, got %d",
+					tt.wantStatus,
+					rec.Code,
+				)
+			}
+		})
+	}
 }

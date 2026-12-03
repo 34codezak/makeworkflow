@@ -12,6 +12,7 @@ package handlers
 import (
 	"encoding/json"
 	"net/http"
+	"errors"
 
 	"github.com/34codezak/makeworkflow/internal/services"
 )
@@ -50,14 +51,18 @@ func (h *AuthHandler) Register(w http.ResponseWriter, r *http.Request) {
 
 	user, err := h.authService.Register(r.Context(), req.Email, req.Password, req.Name)
 
-	if err != nil {
-		if err == services.ErrUserExists {
-			writeError(w, http.StatusConflict, "user with this email aready exists")
-			return
-		}
-
-		writeError(w, http.StatusInternalServerError, "failed to register. try again")
-		return
+		if err != nil {
+	    	switch {
+	    	case errors.Is(err, services.ErrUserExists):
+	        	writeError(w, http.StatusConflict, "user with this email already exists")
+	    	case errors.Is(err, services.ErrInvalidInput):
+	        	writeError(w, http.StatusBadRequest, "invalid registration details")
+	    	case errors.Is(err, services.ErrWeakPassword):
+	        	writeError(w, http.StatusBadRequest, "password does not meet requirements")
+	    	default:
+	        	writeError(w, http.StatusInternalServerError, "failed to register")
+	    }
+	    return
 	}
 
 	writeJSON(w, http.StatusCreated, user)
