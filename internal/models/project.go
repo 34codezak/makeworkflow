@@ -13,7 +13,7 @@ import (
 type Project struct {
 	ID          uuid.UUID `json:"id" db:"id"`
 	Name        string    `json:"name" db:"name"`
-	OwnerID     uuid.UUID `json:"owner_id" db:"owner_id"`
+	OwnerID	    uuid.UUID `json:"owner_id" db:"owner_id"`
 	Description string    `json:"description" db:"description"`
 	CreatedAt   time.Time `json:"created_at" db:"created_at"`
 	UpdatedAt   time.Time `json:"updated_at" db:"updated_at"`
