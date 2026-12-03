@@ -3,8 +3,8 @@ package services
 import (
 	"context"
 
-	"github.com/google/uuid"
 	"github.com/34codezak/makeworkflow/internal/models"
+	"github.com/google/uuid"
 )
 
 // --- Mock UserRepository ---
@@ -65,3 +65,18 @@ func (m *mockProjectRepo) List(ctx context.Context) ([]*models.Project, error) {
 func (m *mockProjectRepo) Delete(ctx context.Context, id uuid.UUID) error {
 	return m.DeleteFunc(ctx, id)
 }
+
+/*
+
+func TestCreateTask(t *testing.T) {
+    // Arrange
+    // Create mocked repository dependencies.
+
+    // Act
+    // Call the service.
+
+    // Assert
+    // Verify task creation and expected result.
+}
+
+*/

@@ -8,11 +8,10 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/google/uuid"
 	"github.com/34codezak/makeworkflow/internal/models"
 	"github.com/34codezak/makeworkflow/internal/services"
+	"github.com/google/uuid"
 )
-
 
 func TestProjectHandler_Get(t *testing.T) {
 	mockID := uuid.New()
@@ -49,7 +48,7 @@ func TestProjectHandler_Get(t *testing.T) {
 			t.Errorf("expected 404, got %d", rr.Code)
 		}
 	})
-	
+
 	t.Run("Invalid UUID", func(t *testing.T) {
 		req := httptest.NewRequest("GET", "/api/v1/projects/not-a-uuid", nil)
 		rr := httptest.NewRecorder()
@@ -76,7 +75,7 @@ func TestProjectHandler_Create(t *testing.T) {
 	req := httptest.NewRequest("POST", "/api/v1/projects", bytes.NewReader([]byte(body)))
 	req.Header.Set("Content-Type", "application/json")
 	rr := httptest.NewRecorder()
-	
+
 	mux.ServeHTTP(rr, req)
 
 	if rr.Code != http.StatusCreated {

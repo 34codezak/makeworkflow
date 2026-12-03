@@ -5,16 +5,16 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/google/uuid"
 	"github.com/34codezak/makeworkflow/internal/models"
 	"github.com/34codezak/makeworkflow/internal/repositories"
+	"github.com/google/uuid"
 )
 
 func TestProjectService_Create(t *testing.T) {
 	ctx := context.Background()
 	repo := &mockProjectRepo{CreateFunc: func(ctx context.Context, p *models.Project) error { return nil }}
 	svc := NewProjectService(repo)
-	
+
 	p, err := svc.Create(ctx, "Name", "Desc")
 	if err != nil {
 		t.Fatalf("expected no error, got %v", err)

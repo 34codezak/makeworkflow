@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"time"
+	"fmt"
 
 	"github.com/34codezak/makeworkflow/internal/config"
 	"github.com/34codezak/makeworkflow/internal/models"
@@ -86,29 +87,48 @@ func (s *authService) Login(ctx context.Context, email, password string) (string
 	return s.generateToken(user.ID)
 }
 
-func (s *authService) ValidateToken(ctx context.Context, token string) (uuid.UUID, error) {
-	claims := &jwt.RegisteredClaims{}
+func (s *authService) ValidateToken(
+    ctx context.Context,
+    tokenString string,
+) (uuid.UUID, error) {
 
-	_, err := jwt.ParseWithClaims(token, claims,
-		func(t *jwt.Token) (interface{}, error) {
-			return []byte(s.cfg.JWTSecret), nil
-		},
-		jwt.WithValidMethods([]string{jwt.SigningMethodHS256.Alg()}),
-		jwt.WithIssuer(s.cfg.JWTIssuer),
-		jwt.WithAudience(s.cfg.JWTAudience),
-		jwt.WithExpirationRequired(),
-	)
+    if err := ctx.Err(); err != nil {
+        return uuid.Nil, err
+    }
 
-	if err != nil {
-		return uuid.Nil, err
-	}
+    claims := &jwt.RegisteredClaims{}
 
-	sub, err := uuid.Parse(claims.Subject)
+    token, err := jwt.ParseWithClaims(
+        tokenString,
+        claims,
+        func(token *jwt.Token) (interface{}, error) {
+            if token.Method != jwt.SigningMethodHS256 {
+                return nil, errors.New("unexpected signing method")
+            }
 
-	if err != nil {
-		return uuid.Nil, err
-	}
-	return sub, nil
+            return []byte(s.cfg.JWTSecret), nil
+        },
+        jwt.WithValidMethods([]string{
+            jwt.SigningMethodHS256.Alg(),
+        }),
+        jwt.WithExpirationRequired(),
+        jwt.WithIssuedAt(),
+    )
+
+    if err != nil {
+        return uuid.Nil, fmt.Errorf("validate token: %w", err)
+    }
+
+    if !token.Valid {
+        return uuid.Nil, errors.New("invalid token")
+    }
+
+    userID, err := uuid.Parse(claims.Subject)
+    if err != nil || userID == uuid.Nil {
+        return uuid.Nil, errors.New("invalid token subject")
+    }
+
+    return userID, nil
 }
 
 // On success, this function mints a JWT and returns it

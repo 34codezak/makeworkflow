@@ -5,9 +5,9 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/google/uuid"
 	"github.com/34codezak/makeworkflow/internal/models"
 	"github.com/34codezak/makeworkflow/internal/repositories"
+	"github.com/google/uuid"
 )
 
 func TestTaskService_Create(t *testing.T) {
@@ -41,9 +41,9 @@ func TestTaskService_Create(t *testing.T) {
 		}
 		svc := NewTaskService(taskRepo, projectRepo)
 		_, err := svc.Create(ctx, projectID, "Title", "Desc")
-		
+
 		// The service maps repo errors to its own ErrProjectNotFound
-		if !errors.Is(err, ErrProjectNotFound) { 
+		if !errors.Is(err, ErrProjectNotFound) {
 			t.Errorf("expected ErrProjectNotFound, got %v", err)
 		}
 	})
@@ -62,7 +62,7 @@ func TestTaskService_Get(t *testing.T) {
 		}
 		svc := NewTaskService(taskRepo, &mockProjectRepo{})
 		_, err := svc.Get(ctx, taskID)
-		
+
 		// The service maps repo errors to its own ErrTaskNotFound
 		if !errors.Is(err, ErrTaskNotFound) {
 			t.Errorf("expected ErrTaskNotFound, got %v", err)

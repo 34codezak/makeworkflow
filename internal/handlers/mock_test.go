@@ -3,8 +3,8 @@ package handlers
 import (
 	"context"
 
-	"github.com/google/uuid"
 	"github.com/34codezak/makeworkflow/internal/models"
+	"github.com/google/uuid"
 )
 
 // --- Mock AuthService ---
@@ -47,11 +47,11 @@ func (m *mockProjectService) Delete(ctx context.Context, id uuid.UUID) error {
 
 // --- Mock TaskService ---
 type mockTaskService struct {
-	CreateFunc       func(ctx context.Context, projectID uuid.UUID, title, description string) (*models.Task, error)
-	GetFunc          func(ctx context.Context, id uuid.UUID) (*models.Task, error)
+	CreateFunc        func(ctx context.Context, projectID uuid.UUID, title, description string) (*models.Task, error)
+	GetFunc           func(ctx context.Context, id uuid.UUID) (*models.Task, error)
 	ListByProjectFunc func(ctx context.Context, projectID uuid.UUID) ([]*models.Task, error)
-	UpdateStatusFunc func(ctx context.Context, id uuid.UUID, status models.TaskStatus) error
-	DeleteFunc       func(ctx context.Context, id uuid.UUID) error
+	UpdateStatusFunc  func(ctx context.Context, id uuid.UUID, status models.TaskStatus) error
+	DeleteFunc        func(ctx context.Context, id uuid.UUID) error
 }
 
 func (m *mockTaskService) Create(ctx context.Context, projectID uuid.UUID, title, description string) (*models.Task, error) {
@@ -71,7 +71,6 @@ func (m *mockTaskService) Delete(ctx context.Context, id uuid.UUID) error {
 }
 
 /*
-Wrote the tests using Go 1.22's native http.ServeMux 
+Wrote the tests using Go 1.22's native http.ServeMux
 	to correctly simulate and populate r.PathValue.
 */
-

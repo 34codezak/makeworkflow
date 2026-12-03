@@ -25,8 +25,8 @@ func Load() *Config {
 		DatabaseURL: getEnv("DATABASE_URL", "postgres://user:password@localhost:5432/taskflow?sslmode=disable"),
 		JWTSecret:   getEnv("JWT_SECRET", "default-secret"),
 		JWTExpiry:   getEnvInt("JWT_EXPIRY", 24),
-		JWTIssuer:   getEnv("JWT_ISSUER", "makeworkflow-api"),     
-        JWTAudience: getEnv("JWT_AUDIENCE", "makeworkflow-client"), 
+		JWTIssuer:   getEnv("JWT_ISSUER", "makeworkflow-api"),
+		JWTAudience: getEnv("JWT_AUDIENCE", "makeworkflow-client"),
 	}
 }
 

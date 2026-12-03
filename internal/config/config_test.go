@@ -9,25 +9,25 @@ import (
 
 func TestGetEnv(t *testing.T) {
 	tests := []struct {
-		name	string
-		key 	string
-		envValue	string
-		fallback	string
-		expected	string
+		name     string
+		key      string
+		envValue string
+		fallback string
+		expected string
 	}{
 		{
-			name:	"returns environment variavle when set",
-			key:	"TEST_ENV_STRING",
-			envValue:	"custom_value",
-			fallback:	"fallback_value",
-			expected:	"custom_value",
+			name:     "returns environment variavle when set",
+			key:      "TEST_ENV_STRING",
+			envValue: "custom_value",
+			fallback: "fallback_value",
+			expected: "custom_value",
 		},
 		{
-			name:	"returns fallback when environment variable is not set",
-			key:	"TEST_ENV_STRING_MISSING",
-			envValue:	"",
-			fallback:	"fallback_value",
-			expected:	"fallback_value",
+			name:     "returns fallback when environment variable is not set",
+			key:      "TEST_ENV_STRING_MISSING",
+			envValue: "",
+			fallback: "fallback_value",
+			expected: "fallback_value",
 		},
 	}
 
@@ -49,11 +49,11 @@ func TestGetEnv(t *testing.T) {
 
 func TestGetEnvInt(t *testing.T) {
 	tests := []struct {
-		name 	string
-		key 	string
-		envValue	string
+		name     string
+		key      string
+		envValue string
 		fallback int
-		expected int 
+		expected int
 	}{
 		{
 			name:     "returns integer when environment variable is a valid number",
@@ -116,8 +116,8 @@ func TestLoad(t *testing.T) {
 		if cfg.JWTExpiry != 24 {
 			t.Errorf("expected default JWTExpiry 24, got %d", cfg.JWTExpiry)
 		}
-		
-		// Note: JWTIssuer and JWTAudience will be empty strings ("") here 
+
+		// Note: JWTIssuer and JWTAudience will be empty strings ("") here
 		// because they are not initialized in the Load() function.
 	})
 
@@ -143,4 +143,3 @@ func TestLoad(t *testing.T) {
 		}
 	})
 }
-

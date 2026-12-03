@@ -6,9 +6,9 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/google/uuid"
 	"github.com/34codezak/makeworkflow/internal/models"
 	"github.com/34codezak/makeworkflow/internal/services"
+	"github.com/google/uuid"
 )
 
 type mockAuthSvc struct {

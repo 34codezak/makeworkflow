@@ -13,13 +13,13 @@ import (
 	chimw "github.com/go-chi/chi/v5/middleware"
 	"github.com/go-chi/cors"
 
-	"github.com/34codezak/makeworkflow/internal/config"
+	// "github.com/34codezak/makeworkflow/internal/config"
 	"github.com/34codezak/makeworkflow/internal/handlers"
 	"github.com/34codezak/makeworkflow/internal/middleware"
 	"github.com/34codezak/makeworkflow/internal/services"
 )
 
-func Setup(authH *handlers.AuthHandler, taskH *handlers.TaskHandler, projectH *handlers.ProjectHandler, authSvc services.AuthService, cfg *config.Config) http.Handler {
+func Setup(authH *handlers.AuthHandler, taskH *handlers.TaskHandler, projectH *handlers.ProjectHandler, authSvc services.AuthService) http.Handler {
 	r := chi.NewRouter()
 
 	// Global middleware (chi)

@@ -70,7 +70,7 @@ func main() {
 	taskHandler := handlers.NewTaskHandler(taskService)
 	projectHandler := handlers.NewProjectHandler(projectService)
 
-	r := routes.Setup(authHandler, taskHandler, projectHandler, authSvc, cfg)
+	r := routes.Setup(authHandler, taskHandler, projectHandler, authSvc)
 
 	srv := &http.Server{
 		Addr:         ":" + cfg.Port,

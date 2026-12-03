@@ -2,14 +2,11 @@ package services
 
 import (
 	"context"
-	"errors"
 
 	"github.com/34codezak/makeworkflow/internal/models"
 	"github.com/34codezak/makeworkflow/internal/repositories"
 	"github.com/google/uuid"
 )
-
-var ErrProjectNotFound = errors.New("project not found")
 
 type ProjectService interface {
 	Create(ctx context.Context, name, description string) (*models.Project, error)

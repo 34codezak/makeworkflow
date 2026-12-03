@@ -2,8 +2,8 @@ package handlers
 
 import (
 	"bytes"
-	"encoding/json"
 	"context"
+	"encoding/json"
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -85,11 +85,10 @@ func TestAuthHandler_Login(t *testing.T) {
 	if rr.Code != http.StatusOK {
 		t.Errorf("expected status 200, got %d", rr.Code)
 	}
-	
+
 	var resp map[string]string
 	json.NewDecoder(rr.Body).Decode(&resp)
 	if resp["token"] != "mock-jwt-token" {
 		t.Errorf("expected token mock-jwt-token, got %s", resp["token"])
 	}
 }
-

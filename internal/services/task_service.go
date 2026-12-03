@@ -3,6 +3,7 @@ package services
 import (
 	"context"
 	"errors"
+	"fmt"
 
 	"github.com/34codezak/makeworkflow/internal/models"
 	"github.com/34codezak/makeworkflow/internal/repositories"
@@ -11,7 +12,7 @@ import (
 
 var (
 	ErrTaskNotFound    = errors.New("task not found")
-	ErrProjectNotfound = errors.New("project not found")
+	ErrProjectNotFound = errors.New("project not found")
 )
 
 type TaskService interface {
@@ -38,7 +39,7 @@ func NewTaskService(taskRepo repositories.TaskRepository, projectRepo repositori
 func (s *taskService) Create(ctx context.Context, projectID uuid.UUID, title, description string) (*models.Task, error) {
 	// Verirfy project exists
 	if _, err := s.projectRepo.GetByID(ctx, projectID); err != nil {
-		return nil, ErrProjectNotfound
+		return nil, ErrProjectNotFound
 	}
 
 	t := &models.Task{
@@ -55,7 +56,20 @@ func (s *taskService) Create(ctx context.Context, projectID uuid.UUID, title, de
 }
 
 func (s *taskService) Get(ctx context.Context, id uuid.UUID) (*models.Task, error) {
-	return s.taskRepo.GetByID(ctx, id)
+	task, err := s.taskRepo.GetByID(ctx, id)
+	if err != nil {
+		if errors.Is(err, repositories.ErrTaskNotFound) {
+			return nil, ErrTaskNotFound
+		}
+		return nil, fmt.Errorf("get task: %w", err)
+	}
+	if _, err := s.projectRepo.GetByID(ctx, task.ProjectID); err != nil {
+		if errors.Is(err, repositories.ErrProjectNotFound) {
+			return nil, ErrProjectNotFound
+		}
+		return nil, fmt.Errorf("check project existence: %w", err)
+	}
+	return task, nil
 }
 
 func (s *taskService) ListByProject(ctx context.Context, projectID uuid.UUID) ([]*models.Task, error) {

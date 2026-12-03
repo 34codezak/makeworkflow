@@ -7,9 +7,9 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/google/uuid"
 	"github.com/34codezak/makeworkflow/internal/models"
 	"github.com/34codezak/makeworkflow/internal/services"
+	"github.com/google/uuid"
 )
 
 func TestTaskHandler_UpdateStatus(t *testing.T) {
@@ -32,7 +32,7 @@ func TestTaskHandler_UpdateStatus(t *testing.T) {
 		req := httptest.NewRequest("PATCH", "/api/v1/tasks/"+mockID.String()+"/status", bytes.NewReader([]byte(body)))
 		req.Header.Set("Content-Type", "application/json")
 		rr := httptest.NewRecorder()
-		
+
 		mux.ServeHTTP(rr, req)
 
 		if rr.Code != http.StatusOK {
@@ -45,7 +45,7 @@ func TestTaskHandler_UpdateStatus(t *testing.T) {
 		req := httptest.NewRequest("PATCH", "/api/v1/tasks/"+uuid.NewString()+"/status", bytes.NewReader([]byte(body)))
 		req.Header.Set("Content-Type", "application/json")
 		rr := httptest.NewRecorder()
-		
+
 		mux.ServeHTTP(rr, req)
 
 		if rr.Code != http.StatusNotFound {
@@ -71,7 +71,7 @@ func TestTaskHandler_Delete(t *testing.T) {
 
 	req := httptest.NewRequest("DELETE", "/api/v1/tasks/"+mockID.String(), nil)
 	rr := httptest.NewRecorder()
-	
+
 	mux.ServeHTTP(rr, req)
 
 	if rr.Code != http.StatusNoContent {
