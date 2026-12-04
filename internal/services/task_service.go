@@ -1,3 +1,4 @@
+
 package services
 
 import (
@@ -13,18 +14,15 @@ import (
 var (
 	ErrTaskNotFound    = errors.New("task not found")
 	ErrProjectNotFound = errors.New("project not found")
+	ErrInvalidTaskStatus = errors.New("invalid task status")
 )
 
 type TaskService interface {
-	Create(ctx context.Context, projectID uuid.UUID, title, description string) (*models.Task, error)
-
-	Get(ctx context.Context, id uuid.UUID) (*models.Task, error)
-
-	ListByProject(ctx context.Context, projectID uuid.UUID) ([]*models.Task, error)
-
-	UpdateStatus(ctx context.Context, id uuid.UUID, status models.TaskStatus) error
-
-	Delete(ctx context.Context, id uuid.UUID) error
+	Create(ctx context.Context, ownerID, projectID uuid.UUID, title, description string) (*models.Task, error)
+	Get(ctx context.Context, ownerID, id uuid.UUID) (*models.Task, error)
+	ListByProject(ctx context.Context, ownerID, projectID uuid.UUID) ([]*models.Task, error)
+	UpdateStatus(ctx context.Context, ownerID, id uuid.UUID, status models.TaskStatus) error
+	Delete(ctx context.Context, ownerID, id uuid.UUID) error
 }
 
 type taskService struct {
@@ -32,14 +30,28 @@ type taskService struct {
 	projectRepo repositories.ProjectRepository
 }
 
-func NewTaskService(taskRepo repositories.TaskRepository, projectRepo repositories.ProjectRepository) TaskService {
-	return &taskService{taskRepo: taskRepo, projectRepo: projectRepo}
+func NewTaskService(
+	taskRepo repositories.TaskRepository,
+	projectRepo repositories.ProjectRepository,
+) TaskService {
+	return &taskService{
+		taskRepo:    taskRepo,
+		projectRepo: projectRepo,
+	}
 }
 
-func (s *taskService) Create(ctx context.Context, projectID uuid.UUID, title, description string) (*models.Task, error) {
-	// Verirfy project exists
-	if _, err := s.projectRepo.GetByID(ctx, projectID); err != nil {
-		return nil, ErrProjectNotFound
+func (s *taskService) Create(
+	ctx context.Context,
+	ownerID, projectID uuid.UUID,
+	title, description string,
+) (*models.Task, error) {
+	// Confirm that the authenticated user owns the project.
+	_, err := s.projectRepo.GetByID(ctx, projectID, ownerID)
+	if err != nil {
+		if errors.Is(err, repositories.ErrProjectNotFound) {
+			return nil, ErrProjectNotFound
+		}
+		return nil, fmt.Errorf("verify project ownership: %w", err)
 	}
 
 	t := &models.Task{
@@ -50,42 +62,84 @@ func (s *taskService) Create(ctx context.Context, projectID uuid.UUID, title, de
 	}
 
 	if err := s.taskRepo.Create(ctx, t); err != nil {
-		return nil, err
+		return nil, fmt.Errorf("create task: %w", err)
 	}
+
 	return t, nil
 }
 
-func (s *taskService) Get(ctx context.Context, id uuid.UUID) (*models.Task, error) {
-	task, err := s.taskRepo.GetByID(ctx, id)
+func (s *taskService) Get(
+	ctx context.Context,
+	ownerID, id uuid.UUID,
+) (*models.Task, error) {
+	task, err := s.taskRepo.GetByID(ctx, id, ownerID)
 	if err != nil {
 		if errors.Is(err, repositories.ErrTaskNotFound) {
 			return nil, ErrTaskNotFound
 		}
 		return nil, fmt.Errorf("get task: %w", err)
 	}
-	if _, err := s.projectRepo.GetByID(ctx, task.ProjectID); err != nil {
-		if errors.Is(err, repositories.ErrProjectNotFound) {
-			return nil, ErrProjectNotFound
-		}
-		return nil, fmt.Errorf("check project existence: %w", err)
-	}
+
 	return task, nil
 }
 
-func (s *taskService) ListByProject(ctx context.Context, projectID uuid.UUID) ([]*models.Task, error) {
-	return s.taskRepo.ListByProject(ctx, projectID)
-}
-
-func (s *taskService) UpdateStatus(ctx context.Context, id uuid.UUID, status models.TaskStatus) error {
-	_, err := s.taskRepo.GetByID(ctx, id)
+func (s *taskService) ListByProject(
+	ctx context.Context,
+	ownerID, projectID uuid.UUID,
+) ([]*models.Task, error) {
+	// Distinguish an inaccessible/nonexistent project from an empty task list.
+	_, err := s.projectRepo.GetByID(ctx, projectID, ownerID)
 	if err != nil {
-		return err
+		if errors.Is(err, repositories.ErrProjectNotFound) {
+			return nil, ErrProjectNotFound
+		}
+		return nil, fmt.Errorf("verify project ownership: %w", err)
 	}
-	return s.taskRepo.UpdateStatus(ctx, id, status)
+
+	tasks, err := s.taskRepo.ListByProject(ctx, projectID, ownerID)
+	if err != nil {
+		return nil, fmt.Errorf("list tasks: %w", err)
+	}
+
+	return tasks, nil
 }
 
-func (s *taskService) Delete(ctx context.Context, id uuid.UUID) error {
-	return s.taskRepo.Delete(ctx, id)
+func (s *taskService) UpdateStatus(
+	ctx context.Context,
+	ownerID, id uuid.UUID,
+	status models.TaskStatus,
+) error {
+	switch status {
+	case models.TaskStatusPending,
+		models.TaskStatusInProcess,
+		models.TaskStatusPaused,
+		models.TaskStatusCanceled:
+	default:
+		return ErrInvalidTaskStatus
+	}
+
+	err := s.taskRepo.UpdateStatus(ctx, id, ownerID, status)
+	if errors.Is(err, repositories.ErrTaskNotFound) {
+		return ErrTaskNotFound
+	}
+	if err != nil {
+		return fmt.Errorf("update task status: %w", err)
+	}
+
+	return nil
 }
 
-// Training Day 8
+func (s *taskService) Delete(
+	ctx context.Context,
+	ownerID, id uuid.UUID,
+) error {
+	err := s.taskRepo.Delete(ctx, id, ownerID)
+	if errors.Is(err, repositories.ErrTaskNotFound) {
+		return ErrTaskNotFound
+	}
+	if err != nil {
+		return fmt.Errorf("delete task: %w", err)
+	}
+
+	return nil
+}
